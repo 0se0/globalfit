@@ -24,7 +24,7 @@ sub-request ([`lib/safe-url.ts`](lib/safe-url.ts)). A
 internal server is reached with the guard off, and receives 0 requests with it on.
 
 **2. The score is code, not an LLM.** [`calculateMatch`](lib/calculate-match.ts) is a pure function: the
-same input gives the same score, and required skills weigh 3x. Property-based tests check 9 properties on
+same input gives the same score, and the required skills as a group count three times as much as the preferred ones. Property-based tests check 9 properties on
 13,500 random inputs (for example, adding a skill never lowers the score), and 4 deliberately broken
 implementations confirm the tests catch violations.
 
@@ -47,8 +47,7 @@ None of these postings states how to apply, yet the models named a method for 27
 above turned every one into `unclear`.
 
 **Also:** a LangGraph agent (3 tools, at most 5 iterations) reviews ambiguous requirements; skill names are
-matched by embedding similarity with a 0.8 threshold set from measurements (spelling variants 0.82–0.97,
-different technologies 0.56–0.76); 8 serverless API routes; 93 tests run in CI.
+matched by embedding similarity with a 0.8 threshold chosen by comparing spelling variants of one technology with different technologies that have similar names; 8 serverless API routes; 93 tests run in CI.
 
 ## How it was built
 
@@ -87,7 +86,7 @@ AI를 쓰되 결과를 확인할 수 있게 만드는 것입니다.
 우회와 하위 요청 우회를 시도하면, 방어를 끄면 내부 서버에 요청이 닿고 켜면 0건입니다.
 
 **2. 점수는 LLM이 아니라 코드가 계산합니다.** [`calculateMatch`](lib/calculate-match.ts)는 순수 함수라 같은
-입력이면 같은 점수가 나오고, 필수 스택은 3배로 셉니다. 속성 기반 테스트로 무작위 입력 13,500개에서 속성
+입력이면 같은 점수가 나오고, 필수 항목 전체를 우대 항목 전체보다 3배 비중으로 셉니다. 속성 기반 테스트로 무작위 입력 13,500개에서 속성
 9개를 검사하고(예: 스택이 늘면 점수가 내려가지 않습니다), 일부러 고장 낸 구현 4개를 잡아내는 것도
 확인했습니다.
 
@@ -103,7 +102,7 @@ AI를 쓰되 결과를 확인할 수 있게 만드는 것입니다.
 내렸습니다. 방법과 한계는 [`bench/`](bench/README.md)에 있습니다.
 
 **그 밖:** 애매한 요구사항은 LangGraph 에이전트(도구 3개, 최대 5회)가 다시 확인합니다. 기술명은 임베딩
-유사도로 통일하며 임계값 0.8은 실측으로 정했습니다(표기 변형 0.82~0.97, 다른 기술 0.56~0.76). 서버리스 API
+유사도로 통일하며 임계값 0.8은 같은 기술의 표기 변형과 이름만 비슷한 다른 기술의 유사도를 비교해 정했습니다. 서버리스 API
 라우트는 8개이고, 테스트 93개가 CI에서 실행됩니다.
 
 #### 개발 방식
@@ -128,7 +127,7 @@ AI를 쓰되 결과를 확인할 수 있게 만드는 것입니다.
 3. **이력서**: 텍스트를 붙여넣거나 파일(`.pdf` `.docx` `.html` `.htm` `.hwp`)을 첨부합니다.
 4. **자소서 · 포트폴리오**(선택)를 넣고 **매칭 결과 보기**를 누릅니다.
 
-- **매칭 점수**: 공고가 요구하는 스택 중 내가 가진 비율입니다(필수는 3배 가중). 스택별 감점 내역을 함께
+- **매칭 점수**: 공고가 요구하는 스택 중 내가 가진 비율입니다(필수 항목 전체의 비중이 우대의 3배). 스택별 감점 내역을 함께
   보여 줍니다. 회사가 강조하는 스택이 필수와 겹치면 "필수"와 "기업 요구"로 나눠 표시합니다.
 - **제출 방법**: 공고가 밝히지 않으면 "불명확"으로 표시합니다.
 - **문서 재구성 제안**: 내 문서에 없는 기술은 본문에 넣지 않고 "개선 제안"에만 적습니다. 보유 여부는 직접
