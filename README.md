@@ -46,6 +46,13 @@ against 30 postings (15 English, 15 Korean; method and limits in [`bench/`](benc
 None of these postings states how to apply, yet the models named a method for 27–30 of them. The checker
 above turned every one into `unclear`.
 
+**5. Deployed to AWS EC2 with Docker (2026-12-15).** The public demo runs on Vercel; the same app was also built
+from this [`Dockerfile`](Dockerfile) and run on EC2 (Amazon Linux 2023), where page fetching and Gemini analysis worked.
+- *Access:* the security group allowed SSH and HTTP from my IP only. The API key was passed at run time, not baked into the image.
+- *Metadata:* with IMDSv2 required and a hop limit of 1, a token request from inside the container timed out.
+- *Failure drills:* after `kill -9`, the container restarted on its own in about 1 second. After `docker stop` it stayed
+  down, as configured, and returned HTTP 200 once started again.
+
 **Also:** a LangGraph agent (3 tools, at most 5 iterations) reviews ambiguous requirements; skill names are
 matched by embedding similarity with a 0.8 threshold chosen by comparing spelling variants of one technology with different technologies that have similar names; 8 serverless API routes; 93 tests run in CI.
 
@@ -100,6 +107,13 @@ AI를 쓰되 결과를 확인할 수 있게 만드는 것입니다.
 한글 15)으로 비교했습니다. 스택 추출 F1은 Gemma 3 12B 86.5%, Llama 3.1 8B 72.1%, Llama 3.2 3B 63.0%입니다.
 지원 방법이 적히지 않은 이 공고들에서 모델은 27~30건에 방식을 답했고, 위의 검증기가 모두 `unclear`로
 내렸습니다. 방법과 한계는 [`bench/`](bench/README.md)에 있습니다.
+
+**5. Docker로 AWS EC2에 배포했습니다 (2026-12-15).** 공개 데모는 Vercel에서 동작하고, 같은 앱을 이
+[`Dockerfile`](Dockerfile)로 빌드해 EC2(Amazon Linux 2023)에서도 실행했습니다. 페이지 수집과 Gemini 분석까지 동작했습니다.
+- *접근 제한:* 보안 그룹에서 SSH와 HTTP를 제 IP에만 허용했습니다. API 키는 이미지에 넣지 않고 실행할 때 전달했습니다.
+- *자격 증명 보호:* IMDSv2를 강제하고 홉 제한을 1로 두어, 컨테이너에서 보낸 메타데이터 토큰 요청이 시간 초과로 막혔습니다.
+- *중단과 복구:* `kill -9` 후에는 약 1초 만에 컨테이너가 자동으로 다시 시작됐습니다. `docker stop` 후에는 설정대로 멈춘
+  상태를 유지했고, 다시 시작하자 HTTP 200으로 응답했습니다.
 
 **그 밖:** 애매한 요구사항은 LangGraph 에이전트(도구 3개, 최대 5회)가 다시 확인합니다. 기술명은 임베딩
 유사도로 통일하며 임계값 0.8은 같은 기술의 표기 변형과 이름만 비슷한 다른 기술의 유사도를 비교해 정했습니다. 서버리스 API
