@@ -19,6 +19,7 @@
     "cheerio": "^1.2.0",
     "mammoth": "^1.12.1",
     "next": "16.5.1",
+    "postgres": "^4.3.0",
     "puppeteer-core": "^25.8.0",
     "react": "19.2.8",
     "react-dom": "19.2.8",

@@ -22,8 +22,12 @@ Dev `npm run dev` · Test `npm test` · Typecheck `npm run typecheck`
 
 Next.js + TypeScript + LangChain.js + LangGraph.js
 
-- No separate backend server and no persistent database. Do not add Prisma, SQLite or any other DB
-  dependency, with no exceptions. This is a decided rule, not a question to ask.
+- No separate backend server. No persistent database for product data: resumes, posting text, analysis
+  results and result history are never stored. **Decision of 2026-12-16 (the one exception):** an
+  operational log of posting fetches (`fetch_logs`: time, site hostname, outcome, failure code, HTTP
+  status, duration) goes to a free external PostgreSQL through the `postgres` package, so a failed fetch
+  can be diagnosed. Nothing else may be stored there. Do not add Prisma, SQLite or any other DB
+  dependency; the log is optional and the app works without `DATABASE_URL`.
 - The keyword dictionary is a small in-memory embedding index built from a static list. It is never
   persisted.
 - LLM providers: free-tier models only (for example Google Gemini's free tier). Never use a provider
@@ -185,9 +189,10 @@ results. They do not measure the model's real output quality or real response ti
   allowed.
 - Add automatic application, automatic email sending, or automatic login or submission on a company
   site. The product explains how to submit; the user always does the actual submitting.
-- Store result history in a database or show a list of past results. A server database is still
-  forbidden. Keeping only the latest input and result in the browser's localStorage (client-side,
-  not a server database) is allowed so that a refresh does not lose it.
+- Store result history in a database or show a list of past results. A server database for user
+  content or results is still forbidden (the fetch-log table above holds no user content). Keeping
+  only the latest input and result in the browser's localStorage (client-side, not a server database)
+  is allowed so that a refresh does not lose it.
 - Fill experience that the posting wants but the source documents lack into the document body. It
   goes only into the improvement suggestions.
 - Add dark mode or an admin page.

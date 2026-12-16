@@ -1,7 +1,8 @@
 import chromium from "@sparticuz/chromium";
 import * as cheerio from "cheerio";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import puppeteer, { type Browser } from "puppeteer-core";
+import { classifyFetchError, extractDomain, recordFetchLog, type FetchLogEntry } from "@/lib/fetch-log";
 import { guardBrowserRequests } from "@/lib/guard-browser-requests";
 import { checkUrlSafety } from "@/lib/safe-url";
 
@@ -39,9 +40,16 @@ async function launchBrowser(): Promise<Browser> {
 export async function POST(request: Request) {
   const { url } = (await request.json()) as { url?: string };
 
+  const startedAt = Date.now();
+  const domain = extractDomain(url);
+  // after: 응답을 먼저 보낸 뒤 기록해서, DB가 느리거나 멈춰도 사용자 응답이 늦어지지 않는다
+  const log = (entry: Omit<FetchLogEntry, "domain" | "durationMs">) =>
+    after(() => recordFetchLog({ ...entry, domain, durationMs: Date.now() - startedAt }));
+
   const safety = await checkUrlSafety(url);
   if (!safety.ok) {
     console.warn("[fetch-job] blocked url:", safety.reason);
+    log({ outcome: "blocked_url", failureReason: safety.reason, httpStatus: null });
     return NextResponse.json({ error: "invalid_url" }, { status: 400 });
   }
 
@@ -59,6 +67,11 @@ export async function POST(request: Request) {
     if (!response || !response.ok()) {
       // CDN/WAF 차단 페이지(예: CloudFront 403)는 본문 길이가 충분해서
       // content_too_short 체크를 통과해버림 — HTTP 상태로 먼저 걸러냄
+      log({
+        outcome: "http_error",
+        failureReason: response ? "http_status" : "no_response",
+        httpStatus: response?.status() ?? null,
+      });
       return NextResponse.json({ error: "fetch_failed" }, { status: 502 });
     }
 
@@ -75,11 +88,14 @@ export async function POST(request: Request) {
     if (text.length < MIN_TEXT_LENGTH) {
       // 헤드리스 브라우저로도 본문이 비어있으면 봇 탐지 차단(BMW의 Akamai 등)일
       // 가능성이 높음 — 이 경우를 우회하는 코드는 넣지 않고 그대로 실패 처리
+      log({ outcome: "content_too_short", failureReason: "content_too_short", httpStatus: response.status() });
       return NextResponse.json({ error: "content_too_short" }, { status: 422 });
     }
 
+    log({ outcome: "success", failureReason: null, httpStatus: response.status() });
     return NextResponse.json({ text: text.slice(0, MAX_TEXT_LENGTH) });
-  } catch {
+  } catch (error) {
+    log({ outcome: "error", failureReason: classifyFetchError(error), httpStatus: null });
     return NextResponse.json({ error: "fetch_failed" }, { status: 502 });
   } finally {
     await browser?.close();
