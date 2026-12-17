@@ -76,7 +76,7 @@ tier): time, hostname, outcome, a fixed failure code, HTTP status and duration
 `GET /api/fetch-logs` counts failures by site and cause.
 - *Privacy:* the full URL, posting text and resume are never stored. Error messages contain the URL, so only a code is kept.
 - *Failure handling:* the row is written after the response is sent, and the app keeps working without a database.
-- *Checked:* locally and on the Vercel demo, fetches were recorded and the query returned the counts. 15 new tests (108 in total).
+- *Checked:* locally and on the Vercel demo, fetches were recorded and the query returned the counts. 15 new tests (114 in total).
 
 **Also:** a LangGraph agent (3 tools, at most 5 iterations) reviews ambiguous requirements; skill names are
 matched by embedding similarity with a 0.8 threshold chosen by comparing spelling variants of one technology with different technologies that have similar names; 9 serverless API routes; 114 tests run in CI.
@@ -157,7 +157,7 @@ HTTP 상태, 걸린 시간을 PostgreSQL(Neon 무료)에 한 줄씩 남깁니다
 `GET /api/fetch-logs`가 사이트별·원인별 실패 건수를 셉니다.
 - *개인정보:* 주소 전체, 공고 본문, 이력서는 저장하지 않습니다. 에러 메시지에는 URL이 들어 있어 코드만 남깁니다.
 - *장애 대응:* 응답을 보낸 뒤에 기록하며, DB가 없어도 앱은 그대로 동작합니다.
-- *확인:* 로컬과 Vercel 데모에서 수집이 기록되고 조회가 건수를 돌려주는 것을 확인했습니다. 테스트 15개를 추가했습니다(전체 108개).
+- *확인:* 로컬과 Vercel 데모에서 수집이 기록되고 조회가 건수를 돌려주는 것을 확인했습니다. 테스트 15개를 추가했습니다(전체 114개).
 
 **그 밖:** 애매한 요구사항은 LangGraph 에이전트(도구 3개, 최대 5회)가 다시 확인합니다. 기술명은 임베딩
 유사도로 통일하며 임계값 0.8은 같은 기술의 표기 변형과 이름만 비슷한 다른 기술의 유사도를 비교해 정했습니다. 서버리스 API
