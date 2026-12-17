@@ -145,13 +145,15 @@ Next.js + TypeScript + LangChain.js + LangGraph.js
     (cloud metadata), multicast and reserved ranges for IPv4 and IPv6 (including IPv4-mapped forms and
     alternate spellings such as `2130706433` or `0x7f.1`), `localhost`-style and internal names,
     credentials in the URL, and any other scheme or port. Every request the headless browser makes,
-    redirects and sub-resources included, is checked the same way.
-    *Enforced by:* code (`lib/safe-url.ts` and `lib/guard-browser-requests.ts`, used by
-    `/api/fetch-job`). *Test:* unit tests with a fake DNS resolver (a table of attack patterns), and
-    `npx vite-node scripts/verify-ssrf-guard.ts`, which drives a real Chrome through redirect and
-    sub-resource bypasses (manual: it needs a local Chrome and is not part of `npm test`).
-    *Known gaps:* DNS rebinding is not closed, because the browser looks the hostname up again after
-    our check. The endpoint has no rate limit, although each call launches a headless browser.
+    redirects and sub-resources included, is checked the same way. All browser connections, including new
+    tabs and WebSockets, go through a local proxy that resolves the host once, checks the IP and connects
+    to that same IP (this closes DNS rebinding).
+    *Enforced by:* code (`lib/safe-url.ts`, `lib/guard-browser-requests.ts` and `lib/egress-proxy.ts`, used
+    by `/api/fetch-job`). *Test:* unit tests with a fake DNS resolver (a table of attack patterns) and
+    against the proxy, and `npx vite-node scripts/verify-ssrf-guard.ts`, which drives a real Chrome through
+    redirect, sub-resource, new-tab, WebSocket and DNS-rebinding bypasses (manual: it needs a local Chrome
+    and is not part of `npm test`).
+    *Known gaps:* the endpoint has no rate limit, although each call launches a headless browser.
 
 # Definition of done
 

@@ -80,7 +80,7 @@ export function isPublicAddress(address: string): boolean {
   return !BLOCKED.check(address, "ipv6");
 }
 
-const defaultResolver: HostResolver = async (hostname) => {
+export const defaultResolver: HostResolver = async (hostname) => {
   const records = await lookup(hostname, { all: true });
   return records.map((record) => record.address);
 };

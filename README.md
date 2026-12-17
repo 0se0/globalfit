@@ -25,16 +25,18 @@ Most AI tools ask you to trust the answer. GlobalFit checks the model in code.
   that never say how to apply. They named a method for 27–30 of them, and the checker turned every one into `unclear`.
   The live service runs the same checker on Gemini's answers.
 - **A reproduced security hole, closed and re-tested.** With the SSRF guard on, a real-Chrome test sends 0 requests to the internal server.
-- **Built to be run and observed.** Dockerized and run on AWS EC2 with locked-down access, fetch results logged to PostgreSQL, 108 tests on every push.
+- **Built to be run and observed.** Dockerized and run on AWS EC2 with locked-down access, fetch results logged to PostgreSQL, 114 tests on every push.
 
 ## Engineering highlights
 
 **1. Closed an SSRF hole in posting-URL fetching.** The server opens whatever URL a user gives it. The old
 check only required `http(s)`, and I reproduced a local page being returned for `127.0.0.1`, `localhost`,
 `[::1]` and `2130706433`. Non-public addresses are now blocked on the first URL and on every redirect and
-sub-request ([`lib/safe-url.ts`](lib/safe-url.ts)). A
-[real-Chrome script](scripts/verify-ssrf-guard.ts) tries a redirect bypass and a sub-request bypass: the
-internal server is reached with the guard off, and receives 0 requests with it on.
+sub-request ([`lib/safe-url.ts`](lib/safe-url.ts)). Re-testing the guard exposed two bypasses, a new tab and a
+WebSocket, so every browser connection now goes through a local proxy ([`lib/egress-proxy.ts`](lib/egress-proxy.ts)).
+It looks the host up once, checks the IP and connects to that same IP, which also closes DNS rebinding. A
+[real-Chrome script](scripts/verify-ssrf-guard.ts) tries all five (redirect, sub-request, new tab, WebSocket, DNS
+rebinding): the internal server is reached with the guard off, and receives 0 requests with it on.
 
 **2. The score is code, not an LLM.** [`calculateMatch`](lib/calculate-match.ts) is a pure function: the
 same input gives the same score, and the required skills as a group count three times as much as the preferred ones. Property-based tests check 9 properties on
@@ -77,7 +79,7 @@ tier): time, hostname, outcome, a fixed failure code, HTTP status and duration
 - *Checked:* locally and on the Vercel demo, fetches were recorded and the query returned the counts. 15 new tests (108 in total).
 
 **Also:** a LangGraph agent (3 tools, at most 5 iterations) reviews ambiguous requirements; skill names are
-matched by embedding similarity with a 0.8 threshold chosen by comparing spelling variants of one technology with different technologies that have similar names; 9 serverless API routes; 108 tests run in CI.
+matched by embedding similarity with a 0.8 threshold chosen by comparing spelling variants of one technology with different technologies that have similar names; 9 serverless API routes; 114 tests run in CI.
 
 ## How it was built
 
@@ -112,15 +114,18 @@ AI를 쓰되 결과를 확인할 수 있게 만드는 것입니다.
   Gemini의 답에 적용됩니다.
 - **재현한 보안 취약점을 막고 다시 시험했습니다.** SSRF 방어를 켜면 실제 Chrome 시험에서 내부 서버로 가는 요청이 0건입니다.
 - **실행하고 관찰할 수 있게 만들었습니다.** Docker로 AWS EC2에서 접근을 제한해 실행했고, 수집 결과를 PostgreSQL에 기록하며, 푸시할 때마다
-  테스트 108개가 돌아갑니다.
+  테스트 114개가 돌아갑니다.
 
 #### 핵심 성과
 
 **1. 공고 URL 수집의 SSRF 취약점을 막았습니다.** 서버가 사용자가 준 주소를 대신 여는데, 기존 검사는
 `http(s)`인지만 확인했습니다. `127.0.0.1`, `localhost`, `[::1]`, `2130706433` 모두 로컬 페이지가 돌아오는 것을
 재현했습니다. 지금은 첫 주소와 모든 리다이렉트·하위 요청에서 비공개 주소를 차단합니다
-([`lib/safe-url.ts`](lib/safe-url.ts)). [실제 Chrome 검증 스크립트](scripts/verify-ssrf-guard.ts)로 리다이렉트
-우회와 하위 요청 우회를 시도하면, 방어를 끄면 내부 서버에 요청이 닿고 켜면 0건입니다.
+([`lib/safe-url.ts`](lib/safe-url.ts)). 방어를 다시 시험하다 새 탭과 WebSocket으로
+우회되는 것을 찾아, 이제 브라우저의 모든 접속을 로컬 프록시([`lib/egress-proxy.ts`](lib/egress-proxy.ts))로 보냅니다.
+프록시가 주소를 한 번만 조회해 검사하고 바로 그 IP로 접속하므로 DNS 리바인딩도 막힙니다.
+[실제 Chrome 검증 스크립트](scripts/verify-ssrf-guard.ts)로 다섯 가지 우회(리다이렉트, 하위 요청, 새 탭, WebSocket,
+DNS 리바인딩)를 시도하면, 방어를 끄면 내부 서버에 요청이 닿고 켜면 0건입니다.
 
 **2. 점수는 LLM이 아니라 코드가 계산합니다.** [`calculateMatch`](lib/calculate-match.ts)는 순수 함수라 같은
 입력이면 같은 점수가 나오고, 필수 항목 전체를 우대 항목 전체보다 3배 비중으로 셉니다. 속성 기반 테스트로 무작위 입력 13,500개에서 속성
@@ -156,7 +161,7 @@ HTTP 상태, 걸린 시간을 PostgreSQL(Neon 무료)에 한 줄씩 남깁니다
 
 **그 밖:** 애매한 요구사항은 LangGraph 에이전트(도구 3개, 최대 5회)가 다시 확인합니다. 기술명은 임베딩
 유사도로 통일하며 임계값 0.8은 같은 기술의 표기 변형과 이름만 비슷한 다른 기술의 유사도를 비교해 정했습니다. 서버리스 API
-라우트는 9개이고, 테스트 108개가 CI에서 실행됩니다.
+라우트는 9개이고, 테스트 114개가 CI에서 실행됩니다.
 
 #### 개발 방식
 

@@ -2,6 +2,7 @@ import chromium from "@sparticuz/chromium";
 import * as cheerio from "cheerio";
 import { after, NextResponse } from "next/server";
 import puppeteer, { type Browser } from "puppeteer-core";
+import { startEgressProxy, type EgressProxy } from "@/lib/egress-proxy";
 import { classifyFetchError, extractDomain, recordFetchLog, type FetchLogEntry } from "@/lib/fetch-log";
 import { guardBrowserRequests } from "@/lib/guard-browser-requests";
 import { checkUrlSafety } from "@/lib/safe-url";
@@ -21,17 +22,18 @@ function isServerless(): boolean {
   return Boolean(process.env.VERCEL) || Boolean(process.env.AWS_LAMBDA_FUNCTION_NAME);
 }
 
-async function launchBrowser(): Promise<Browser> {
+async function launchBrowser(extraArgs: string[]): Promise<Browser> {
   // Vercel 서버리스는 @sparticuz/chromium의 경량 바이너리를 쓰고, 로컬 개발은
   // 이미 설치된 시스템 Chrome을 그대로 씀 — 둘 다 무료, 별도 API 키/결제 없음
   if (isServerless()) {
     return puppeteer.launch({
-      args: chromium.args,
+      args: [...chromium.args, ...extraArgs],
       executablePath: await chromium.executablePath(),
       headless: true,
     });
   }
   return puppeteer.launch({
+    args: extraArgs,
     executablePath: LOCAL_CHROME_PATH,
     headless: true,
   });
@@ -53,9 +55,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "invalid_url" }, { status: 400 });
   }
 
+  let proxy: EgressProxy | undefined;
   let browser: Browser | undefined;
   try {
-    browser = await launchBrowser();
+    proxy = await startEgressProxy();
+    browser = await launchBrowser(proxy.browserArgs);
     const page = await browser.newPage();
     await guardBrowserRequests(page);
 
@@ -98,6 +102,10 @@ export async function POST(request: Request) {
     log({ outcome: "error", failureReason: classifyFetchError(error), httpStatus: null });
     return NextResponse.json({ error: "fetch_failed" }, { status: 502 });
   } finally {
-    await browser?.close();
+    try {
+      await browser?.close();
+    } finally {
+      await proxy?.close();
+    }
   }
 }
